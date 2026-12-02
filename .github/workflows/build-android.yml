@@ -4,41 +4,80 @@ name: Build Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Koto Clicker
     runs-on: ubuntu-22.04
 
     steps:
+      # 1. Получаем файлы игры
       - name: Get project
         uses: actions/checkout@v4
 
+      # 2. Устанавливаем Java
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
+      # 3. Устанавливаем Python
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
+      # 4. Проверяем файлы проекта
+      - name: Check project files
+        run: |
+          echo "Project directory:"
+          pwd
+          echo "Project contents:"
+          ls -la
+          echo "Checking required files:"
+          test -f main.py
+          test -f buildozer.spec
+          test -d assets
+          test -f assets/cat.webp
+          echo "All required files found!"
+
+      # 5. Устанавливаем системные зависимости
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake autopoint gettext
+          sudo apt-get install -y \
+            git zip unzip \
+            autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev \
+            libncursesw5-dev libtinfo6 \
+            cmake libffi-dev libssl-dev \
+            automake autopoint gettext
 
+      # 6. Устанавливаем Buildozer
       - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip
           python -m pip install buildozer cython==0.29.34
 
-      - name: Build APK
-        run: buildozer android debug
+      # 7. Проверяем конфигурацию
+      - name: Check Buildozer configuration
+        run: |
+          buildozer --version
+          cat buildozer.spec
 
+      # 8. Собираем Android APK
+      - name: Build APK
+        run: |
+          buildozer android debug
+
+      # 9. Загружаем готовый APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: koto-clicker-apk
           path: bin/*.apk
           if-no-files-found: error
+          retention-days: 7
