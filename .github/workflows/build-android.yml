@@ -58,7 +58,9 @@ jobs:
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          buildozer android debug
+          rm -rf ~/.buildozer
+          set -o pipefail
+          yes | buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
